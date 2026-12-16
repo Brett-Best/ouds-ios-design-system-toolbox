@@ -7922,10 +7922,10 @@
 /* Begin XCRemoteSwiftPackageReference section */
 		0740080F2C94256C006B8729 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/pointfreeco/swift-snapshot-testing.git";
+			repositoryURL = "https://github.com/Brett-Best/swift-snapshot-testing.git";
 			requirement = {
-				kind = exactVersion;
-				version = 1.18.7;
+				kind = revision;
+				revision = a520eac5cd8259b60587f6a7c8943e72fed4c8e3;
 			};
 		};
 		6DFC20C32CE3D9AE00F2EC33 /* XCRemoteSwiftPackageReference "accessibility-statement-lib-ios" */ = {
