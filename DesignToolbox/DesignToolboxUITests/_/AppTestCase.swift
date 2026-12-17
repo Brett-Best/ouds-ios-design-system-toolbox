@@ -69,6 +69,7 @@ open class AppTestCase: XCTestCase {
             app.swipeUp()
             swipes += 1
         }
+        if !buttonToTap.exists { print("AXDUMP-BEGIN \(key)\n\(app.debugDescription)\nAXDUMP-END") }
         XCTAssertTrue(buttonToTap.exists, "The button with wording key '\(key)' (value '\(wording)') does not exist")
         buttonToTap.tap()
     }
