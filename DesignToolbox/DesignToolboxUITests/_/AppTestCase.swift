@@ -63,6 +63,12 @@ open class AppTestCase: XCTestCase {
     @MainActor func tapButton(withWording key: String, _ app: XCUIApplication) {
         let wording = wording(for: key)
         let buttonToTap = app.buttons[wording]
+        // Rows below the fold of a lazy list are not in the hierarchy until scrolled to.
+        var swipes = 0
+        while !buttonToTap.waitForExistence(timeout: 2), swipes < 10 {
+            app.swipeUp()
+            swipes += 1
+        }
         XCTAssertTrue(buttonToTap.exists, "The button with wording key '\(key)' (value '\(wording)') does not exist")
         buttonToTap.tap()
     }
