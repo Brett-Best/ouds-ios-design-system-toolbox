@@ -63,23 +63,26 @@ open class AppTestCase: XCTestCase {
     @MainActor func tapButton(withWording key: String, _ app: XCUIApplication) {
         let wording = wording(for: key)
         let buttonToTap = app.buttons[wording]
+        // A card whose illustration holds its own buttons (e.g. Chip) is not exposed as one button,
+        // so fall back to its title text, which opens the card too.
+        let titleToTap = app.staticTexts[wording]
         // Rows below the fold of a lazy grid are not in the hierarchy until scrolled to.
         // A swipeUp() flick has momentum and can skip past the row, so drag about half a screen
         // and hold before lifting the finger, which stops the scroll where the drag ends.
         var drags = 0
         _ = buttonToTap.waitForExistence(timeout: 3)
-        while !buttonToTap.exists, drags < 20 {
+        while !buttonToTap.exists, !titleToTap.exists, drags < 20 {
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
             let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.2)
             drags += 1
         }
-        if !buttonToTap.exists { // TEMP diagnostics
-            let lines = app.debugDescription.components(separatedBy: "\n").filter { $0.contains(wording) || $0.contains("Button") }
-            XCTFail("AXCHIP drags=\(drags) " + lines.joined(separator: " | "))
+        if buttonToTap.exists {
+            buttonToTap.tap()
+        } else {
+            XCTAssertTrue(titleToTap.exists, "The button with wording key '\(key)' (value '\(wording)') does not exist")
+            titleToTap.tap()
         }
-        XCTAssertTrue(buttonToTap.exists, "The button with wording key '\(key)' (value '\(wording)') does not exist")
-        buttonToTap.tap()
     }
 
     // swiftlint:disable empty_count
