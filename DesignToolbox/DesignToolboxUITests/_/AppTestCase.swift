@@ -64,12 +64,14 @@ open class AppTestCase: XCTestCase {
         let wording = wording(for: key)
         let buttonToTap = app.buttons[wording]
         // Rows below the fold of a lazy grid are not in the hierarchy until scrolled to.
-        // Drag about one card at a time: a swipeUp() flick has momentum and can skip past the row.
+        // A swipeUp() flick has momentum and can skip past the row, so drag about half a screen
+        // and hold before lifting the finger, which stops the scroll where the drag ends.
         var drags = 0
-        while !buttonToTap.waitForExistence(timeout: 1), drags < 30 {
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
-            from.press(forDuration: 0.1, thenDragTo: to)
+        _ = buttonToTap.waitForExistence(timeout: 3)
+        while !buttonToTap.exists, drags < 20 {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.2)
             drags += 1
         }
         XCTAssertTrue(buttonToTap.exists, "The button with wording key '\(key)' (value '\(wording)') does not exist")
