@@ -63,13 +63,15 @@ open class AppTestCase: XCTestCase {
     @MainActor func tapButton(withWording key: String, _ app: XCUIApplication) {
         let wording = wording(for: key)
         let buttonToTap = app.buttons[wording]
-        // Rows below the fold of a lazy list are not in the hierarchy until scrolled to.
-        var swipes = 0
-        while !buttonToTap.waitForExistence(timeout: 2), swipes < 10 {
-            app.swipeUp()
-            swipes += 1
+        // Rows below the fold of a lazy grid are not in the hierarchy until scrolled to.
+        // Drag about one card at a time: a swipeUp() flick has momentum and can skip past the row.
+        var drags = 0
+        while !buttonToTap.waitForExistence(timeout: 1), drags < 30 {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            from.press(forDuration: 0.1, thenDragTo: to)
+            drags += 1
         }
-        if !buttonToTap.exists { XCTFail("AXDUMP " + app.debugDescription.replacingOccurrences(of: "\n", with: " ⏎ ")) }
         XCTAssertTrue(buttonToTap.exists, "The button with wording key '\(key)' (value '\(wording)') does not exist")
         buttonToTap.tap()
     }
