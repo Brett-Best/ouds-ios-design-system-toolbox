@@ -74,6 +74,10 @@ open class AppTestCase: XCTestCase {
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.2)
             drags += 1
         }
+        if !buttonToTap.exists { // TEMP diagnostics
+            let lines = app.debugDescription.components(separatedBy: "\n").filter { $0.contains(wording) || $0.contains("Button") }
+            XCTFail("AXCHIP drags=\(drags) " + lines.joined(separator: " | "))
+        }
         XCTAssertTrue(buttonToTap.exists, "The button with wording key '\(key)' (value '\(wording)') does not exist")
         buttonToTap.tap()
     }
