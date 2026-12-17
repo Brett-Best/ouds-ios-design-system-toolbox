@@ -62,27 +62,27 @@ open class AppTestCase: XCTestCase {
     /// Tap on a UI element seen as a button (cf *Accessibility Inspector* with the given string as  wording key
     @MainActor func tapButton(withWording key: String, _ app: XCUIApplication) {
         let wording = wording(for: key)
-        let buttonToTap = app.buttons[wording]
-        // A card whose illustration holds its own buttons (e.g. Chip) is not exposed as one button,
-        // so fall back to its title text, which opens the card too.
-        let titleToTap = app.staticTexts[wording]
+        // A card whose illustration holds its own controls (e.g. Chip) can be exposed as one button
+        // whose label starts with the controls' labels, such as "Label, Label, Chip".
+        let buttonToTap = app.buttons.matching(NSPredicate(format: "label == %@ OR label ENDSWITH %@", wording, ", " + wording)).firstMatch
         // Rows below the fold of a lazy grid are not in the hierarchy until scrolled to.
         // A swipeUp() flick has momentum and can skip past the row, so drag about half a screen
         // and hold before lifting the finger, which stops the scroll where the drag ends.
         var drags = 0
+        var seen: [String] = []
         _ = buttonToTap.waitForExistence(timeout: 3)
-        while !buttonToTap.exists, !titleToTap.exists, drags < 20 {
+        while !buttonToTap.exists, drags < 20 {
+            seen += app.debugDescription.components(separatedBy: "\n")
+                .filter { $0.contains("Button,") && $0.contains("label: ") && !seen.contains($0) }
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
             let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.2)
             drags += 1
         }
-        if buttonToTap.exists {
-            buttonToTap.tap()
-        } else {
-            XCTAssertTrue(titleToTap.exists, "The button with wording key '\(key)' (value '\(wording)') does not exist")
-            titleToTap.tap()
-        }
+        XCTAssertTrue(buttonToTap.exists,
+                      "The button with wording key '\(key)' (value '\(wording)') does not exist. Buttons seen: "
+                      + seen.compactMap { $0.components(separatedBy: "label: ").last }.joined(separator: " | "))
+        buttonToTap.tap()
     }
 
     // swiftlint:disable empty_count
