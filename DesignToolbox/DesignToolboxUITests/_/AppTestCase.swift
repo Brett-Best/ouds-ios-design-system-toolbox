@@ -64,28 +64,34 @@ open class AppTestCase: XCTestCase {
         let wording = wording(for: key)
         let labelled = NSPredicate(format: "label == %@ OR label ENDSWITH %@", wording, ", " + wording)
         let button = app.buttons.matching(labelled).firstMatch
-        // A card whose illustration holds its own controls (e.g. Chip) is not exposed as a button,
-        // so fall back to any element with that label, such as the card itself or its title.
-        let anyElement = app.descendants(matching: .any).matching(labelled).firstMatch
         // Rows below the fold of a lazy grid are not in the hierarchy until scrolled to.
         // A swipeUp() flick has momentum and can skip past the row, so drag about half a screen
         // and hold before lifting the finger, which stops the scroll where the drag ends.
         var drags = 0
-        var seen: [String] = []
         _ = button.waitForExistence(timeout: 3)
-        while !button.exists, !anyElement.exists, drags < 20 {
-            seen += app.debugDescription.components(separatedBy: "\n")
-                .filter { ($0.contains("Button,") || $0.contains(wording)) && $0.contains("label: ") && !seen.contains($0) }
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
-            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.2)
+        while !button.exists, drags < 20 {
+            drag(app, from: 0.75, to: 0.3)
             drags += 1
         }
-        let buttonToTap = button.exists ? button : anyElement
-        XCTAssertTrue(buttonToTap.exists,
-                      "The button with wording key '\(key)' (value '\(wording)') does not exist. Buttons seen: "
-                      + seen.compactMap { $0.components(separatedBy: "label: ").last }.joined(separator: " | "))
-        buttonToTap.tap()
+        if button.exists {
+            button.tap()
+            return
+        }
+        // A card whose illustration holds its own controls (e.g. Chip) is not exposed as a button.
+        // Querying every element is slow, so only now look for any element with that label, scrolling back up.
+        let anyElement = app.descendants(matching: .any).matching(labelled).firstMatch
+        while !anyElement.exists, drags > 0 {
+            drag(app, from: 0.3, to: 0.75)
+            drags -= 1
+        }
+        XCTAssertTrue(anyElement.exists, "The button with wording key '\(key)' (value '\(wording)') does not exist")
+        anyElement.tap()
+    }
+
+    @MainActor private func drag(_ app: XCUIApplication, from fromY: CGFloat, to toY: CGFloat) {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: fromY))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: toY))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.2)
     }
 
     // swiftlint:disable empty_count
